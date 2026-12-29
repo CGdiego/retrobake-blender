@@ -3,6 +3,7 @@ import traceback
 import bpy
 from bpy.types import Operator
 
+from .bake import bake_selected
 from .preview import create_preview_for_object, restore_source_material
 
 
@@ -47,9 +48,34 @@ class RETROBAKE_OT_restore_material(Operator):
         return {"FINISHED"}
 
 
+class RETROBAKE_OT_bake_selected(Operator):
+    bl_idname = "retrobake.bake_selected"
+    bl_label = "Bake Selected Objects"
+    bl_description = "Bake selected channels to non-destructive PNG outputs"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        return context.mode == "OBJECT" and any(
+            obj.type == "MESH" for obj in context.selected_objects
+        )
+
+    def execute(self, context):
+        try:
+            paths = bake_selected(context, context.scene.retro_bake)
+        except Exception as exc:
+            traceback.print_exc()
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+
+        self.report({"INFO"}, f"Baked {len(paths)} PNG file(s).")
+        return {"FINISHED"}
+
+
 CLASSES = (
     RETROBAKE_OT_create_preview,
     RETROBAKE_OT_restore_material,
+    RETROBAKE_OT_bake_selected,
 )
 
 

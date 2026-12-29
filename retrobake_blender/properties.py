@@ -1,5 +1,12 @@
 import bpy
-from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty
+from bpy.props import (
+    BoolProperty,
+    EnumProperty,
+    FloatProperty,
+    IntProperty,
+    PointerProperty,
+    StringProperty,
+)
 from bpy.types import PropertyGroup
 
 
@@ -45,6 +52,51 @@ def _capture_aspect_ratio(settings, _context):
 
 
 class RetroBakeSettings(PropertyGroup):
+    bake_output_path: StringProperty(
+        name="Output Folder",
+        description="Folder for lossless PNG bake outputs; // paths are relative to the saved blend file",
+        default="//retro_output/",
+        subtype="DIR_PATH",
+        options={"PATH_SUPPORTS_BLEND_RELATIVE"},
+    )
+    bake_resolution_x: IntProperty(
+        name="Bake Width",
+        description="Horizontal resolution of baked images",
+        default=256,
+        min=4,
+        max=16384,
+    )
+    bake_resolution_y: IntProperty(
+        name="Bake Height",
+        description="Vertical resolution of baked images",
+        default=256,
+        min=4,
+        max=16384,
+    )
+    bake_samples: IntProperty(
+        name="Cycles Samples",
+        description="Temporary Cycles sample count used for this bake",
+        default=16,
+        min=1,
+        max=4096,
+    )
+    bake_margin: IntProperty(
+        name="UV Margin",
+        description="Pixels to extend baked results beyond UV islands",
+        default=16,
+        min=0,
+        max=32767,
+    )
+    bake_base_color: BoolProperty(name="Base Color", default=True)
+    bake_ao: BoolProperty(name="Ambient Occlusion", default=True)
+    bake_pointiness: BoolProperty(name="Pointiness", default=False)
+    bake_lighting: BoolProperty(name="Baked Lighting", default=False)
+    bake_emission: BoolProperty(name="Emission", default=False)
+    bake_roughness: BoolProperty(name="Roughness", default=False)
+    bake_metallic: BoolProperty(name="Metallic", default=False)
+    bake_alpha: BoolProperty(name="Alpha", default=False)
+    bake_normal: BoolProperty(name="Normal", default=False)
+
     preview_resolution_x: IntProperty(
         name="Pixel Width",
         description="Horizontal cells in the snapped UV preview grid",

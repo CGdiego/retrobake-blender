@@ -2,19 +2,19 @@ import bpy
 from bpy.types import Panel
 
 
-class VIEW3D_PT_retrobake(Panel):
-    bl_label = "RetroBake"
-    bl_idname = "VIEW3D_PT_retrobake"
+class VIEW3D_PT_retrobake_preview(Panel):
+    bl_label = "Stage 1: Viewport Preview"
+    bl_idname = "VIEW3D_PT_retrobake_preview"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "RetroBake"
+    bl_order = 0
 
     def draw(self, context):
         layout = self.layout
         settings = context.scene.retro_bake
         obj = context.active_object
 
-        layout.label(text="Stage 1: viewport preview")
         if obj is None:
             layout.label(text="Select an object to begin.", icon="INFO")
             return
@@ -29,7 +29,11 @@ class VIEW3D_PT_retrobake(Panel):
 
         layout.separator()
         layout.operator("retrobake.create_preview", icon="SHADING_TEXTURE")
-        layout.operator("retrobake.restore_material", icon="LOOP_BACK")
+        restore_row = layout.row()
+        restore_row.enabled = bool(
+            obj.get("retrobake_preview_slot") is not None
+        )
+        restore_row.operator("retrobake.restore_material", icon="LOOP_BACK")
         layout.label(
             text="Select an Image Texture node to choose the preview source.",
             icon="INFO",
@@ -40,7 +44,49 @@ class VIEW3D_PT_retrobake(Panel):
         )
 
 
-CLASSES = (VIEW3D_PT_retrobake,)
+class VIEW3D_PT_retrobake_baking(Panel):
+    bl_label = "Stage 2: Cycles Baking"
+    bl_idname = "VIEW3D_PT_retrobake_baking"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "RetroBake"
+    bl_order = 1
+
+    @classmethod
+    def poll(cls, context):
+        return context.active_object is not None
+
+    def draw(self, context):
+        layout = self.layout
+        settings = context.scene.retro_bake
+
+        layout.prop(settings, "bake_output_path")
+        row = layout.row(align=True)
+        row.prop(settings, "bake_resolution_x")
+        row.prop(settings, "bake_resolution_y")
+        row = layout.row(align=True)
+        row.prop(settings, "bake_samples")
+        row.prop(settings, "bake_margin")
+
+        channels = layout.box()
+        channels.label(text="Bake Channels")
+        row = channels.row(align=True)
+        row.prop(settings, "bake_base_color")
+        row.prop(settings, "bake_ao")
+        row = channels.row(align=True)
+        row.prop(settings, "bake_pointiness")
+        row.prop(settings, "bake_lighting")
+        row = channels.row(align=True)
+        row.prop(settings, "bake_emission")
+        row.prop(settings, "bake_roughness")
+        row = channels.row(align=True)
+        row.prop(settings, "bake_metallic")
+        row.prop(settings, "bake_alpha")
+        channels.prop(settings, "bake_normal")
+        layout.operator("retrobake.bake_selected", icon="RENDER_STILL")
+
+
+CLASSES = (VIEW3D_PT_retrobake_preview, VIEW3D_PT_retrobake_baking)
 
 
 def register():

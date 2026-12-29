@@ -5,11 +5,11 @@ def register():
     properties.register()
     operators.register()
     ui.register()
-    print("[RetroBake] Stage 1 extension registered.")
+    print("[RetroBake] Extension registered.")
 
 
 def unregister():
     ui.unregister()
     operators.unregister()
     properties.unregister()
-    print("[RetroBake] Stage 1 extension unregistered.")
+    print("[RetroBake] Extension unregistered.")
