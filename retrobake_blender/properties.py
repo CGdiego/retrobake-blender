@@ -1,0 +1,115 @@
+import bpy
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty
+from bpy.types import PropertyGroup
+
+
+_RESOLUTION_UPDATE_GUARD = set()
+
+
+def _update_resolution(settings, changed_axis):
+    if not settings.preview_aspect_lock:
+        return
+
+    pointer = settings.as_pointer()
+    if pointer in _RESOLUTION_UPDATE_GUARD:
+        return
+
+    _RESOLUTION_UPDATE_GUARD.add(pointer)
+    try:
+        aspect = max(settings.preview_aspect_ratio, 0.0001)
+        if changed_axis == "x":
+            settings.preview_resolution_y = max(
+                1, round(settings.preview_resolution_x / aspect)
+            )
+        else:
+            settings.preview_resolution_x = max(
+                1, round(settings.preview_resolution_y * aspect)
+            )
+    finally:
+        _RESOLUTION_UPDATE_GUARD.remove(pointer)
+
+
+def _update_resolution_x(settings, _context):
+    _update_resolution(settings, "x")
+
+
+def _update_resolution_y(settings, _context):
+    _update_resolution(settings, "y")
+
+
+def _capture_aspect_ratio(settings, _context):
+    if settings.preview_aspect_lock:
+        settings.preview_aspect_ratio = (
+            settings.preview_resolution_x / max(settings.preview_resolution_y, 1)
+        )
+
+
+class RetroBakeSettings(PropertyGroup):
+    preview_resolution_x: IntProperty(
+        name="Pixel Width",
+        description="Horizontal cells in the snapped UV preview grid",
+        default=64,
+        min=1,
+        max=16384,
+        update=_update_resolution_x,
+    )
+    preview_resolution_y: IntProperty(
+        name="Pixel Height",
+        description="Vertical cells in the snapped UV preview grid",
+        default=64,
+        min=1,
+        max=16384,
+        update=_update_resolution_y,
+    )
+    preview_aspect_lock: BoolProperty(
+        name="Lock Aspect Ratio",
+        description="Keep the current width-to-height ratio when editing either grid dimension",
+        default=False,
+        update=_capture_aspect_ratio,
+    )
+    preview_aspect_ratio: FloatProperty(
+        name="Stored Preview Aspect Ratio",
+        default=1.0,
+        min=0.00001,
+        options={"HIDDEN"},
+    )
+    preview_posterize_levels: IntProperty(
+        name="Posterize Levels",
+        description="Number of quantization levels per RGB channel",
+        default=8,
+        min=2,
+        max=256,
+    )
+    preview_bayer_size: EnumProperty(
+        name="Bayer Pattern",
+        description="Ordered dithering matrix size, aligned to the snapped pixel grid",
+        items=(
+            ("2", "2 x 2", "Use a 2 by 2 Bayer matrix"),
+            ("4", "4 x 4", "Use a 4 by 4 Bayer matrix"),
+            ("8", "8 x 8", "Use an 8 by 8 Bayer matrix"),
+        ),
+        default="4",
+    )
+    preview_dither_strength: FloatProperty(
+        name="Dither Strength",
+        description="Blend from neutral rounding to the selected ordered Bayer matrix",
+        default=0.65,
+        min=0.0,
+        max=1.0,
+        subtype="FACTOR",
+    )
+
+
+CLASSES = (RetroBakeSettings,)
+
+
+def register():
+    for cls in CLASSES:
+        bpy.utils.register_class(cls)
+    bpy.types.Scene.retro_bake = PointerProperty(type=RetroBakeSettings)
+
+
+def unregister():
+    del bpy.types.Scene.retro_bake
+    for cls in reversed(CLASSES):
+        bpy.utils.unregister_class(cls)

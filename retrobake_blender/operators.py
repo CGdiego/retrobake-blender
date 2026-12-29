@@ -1,0 +1,63 @@
+import traceback
+
+import bpy
+from bpy.types import Operator
+
+from .preview import create_preview_for_object, restore_source_material
+
+
+class RETROBAKE_OT_create_preview(Operator):
+    bl_idname = "retrobake.create_preview"
+    bl_label = "Create Preview Variant"
+    bl_description = (
+        "Create a separate material copy with snapped UVs, posterization, and Bayer dithering"
+    )
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        try:
+            preview = create_preview_for_object(
+                context.active_object,
+                context.scene.retro_bake,
+            )
+        except Exception as exc:
+            traceback.print_exc()
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+
+        self.report({"INFO"}, f"Created preview material: {preview.name}")
+        return {"FINISHED"}
+
+
+class RETROBAKE_OT_restore_material(Operator):
+    bl_idname = "retrobake.restore_material"
+    bl_label = "Restore Source Material"
+    bl_description = "Restore the original material assignment for this object"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        try:
+            source = restore_source_material(context.active_object)
+        except Exception as exc:
+            traceback.print_exc()
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+
+        self.report({"INFO"}, f"Restored material: {source.name}")
+        return {"FINISHED"}
+
+
+CLASSES = (
+    RETROBAKE_OT_create_preview,
+    RETROBAKE_OT_restore_material,
+)
+
+
+def register():
+    for cls in CLASSES:
+        bpy.utils.register_class(cls)
+
+
+def unregister():
+    for cls in reversed(CLASSES):
+        bpy.utils.unregister_class(cls)

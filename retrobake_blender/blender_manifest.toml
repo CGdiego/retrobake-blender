@@ -1,0 +1,9 @@
+schema_version = "1.0.0"
+id = "retrobake_blender"
+version = "0.1.0"
+name = "RetroBake"
+tagline = "Low-poly texture preview tools"
+maintainer = "DCG"
+type = "add-on"
+blender_version_min = "5.3.0"
+license = ["SPDX:GPL-3.0-or-later"]

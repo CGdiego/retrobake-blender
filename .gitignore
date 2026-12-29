@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.zip
+*.blend
+*.blend1
+retro_output/
+plan.md
+Pasted text*.txt
