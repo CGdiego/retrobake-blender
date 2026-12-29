@@ -86,7 +86,37 @@ class VIEW3D_PT_retrobake_baking(Panel):
         layout.operator("retrobake.bake_selected", icon="RENDER_STILL")
 
 
-CLASSES = (VIEW3D_PT_retrobake_preview, VIEW3D_PT_retrobake_baking)
+class VIEW3D_PT_retrobake_postprocess(Panel):
+    bl_label = "Stage 3: Post-Processing"
+    bl_idname = "VIEW3D_PT_retrobake_postprocess"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "RetroBake"
+    bl_order = 2
+
+    def draw(self, context):
+        layout = self.layout
+        settings = context.scene.retro_bake
+
+        layout.label(
+            text="Blank input uses the Stage 2 output folder.",
+            icon="INFO",
+        )
+        layout.prop(settings, "postprocess_input_path")
+        layout.prop(settings, "postprocess_output_path")
+        layout.prop(settings, "postprocess_filter")
+        layout.prop(settings, "postprocess_dilation_pixels")
+        layout.operator(
+            "retrobake.postprocess_baked_maps",
+            icon="IMAGE_DATA",
+        )
+
+
+CLASSES = (
+    VIEW3D_PT_retrobake_preview,
+    VIEW3D_PT_retrobake_baking,
+    VIEW3D_PT_retrobake_postprocess,
+)
 
 
 def register():

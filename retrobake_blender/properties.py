@@ -96,6 +96,36 @@ class RetroBakeSettings(PropertyGroup):
     bake_metallic: BoolProperty(name="Metallic", default=False)
     bake_alpha: BoolProperty(name="Alpha", default=False)
     bake_normal: BoolProperty(name="Normal", default=False)
+    postprocess_filter: EnumProperty(
+        name="Downsample Filter",
+        description="Sampling method used to resize baked maps",
+        items=(
+            ("NEAREST", "Nearest", "Use the nearest source texel"),
+            ("AREA", "Area / Box", "Average source texels covered by each output pixel"),
+        ),
+        default="AREA",
+    )
+    postprocess_dilation_pixels: IntProperty(
+        name="Dilation Pixels",
+        description="Expand island colors into transparent gutters after downsampling",
+        default=2,
+        min=0,
+        max=256,
+    )
+    postprocess_input_path: StringProperty(
+        name="Input Folder Override",
+        description="Optional source folder; blank uses the Stage 2 output folder",
+        default="",
+        subtype="DIR_PATH",
+        options={"PATH_SUPPORTS_BLEND_RELATIVE"},
+    )
+    postprocess_output_path: StringProperty(
+        name="Output Folder Override",
+        description="Optional processed output folder; blank creates processed/ inside the input folder",
+        default="",
+        subtype="DIR_PATH",
+        options={"PATH_SUPPORTS_BLEND_RELATIVE"},
+    )
 
     preview_resolution_x: IntProperty(
         name="Pixel Width",

@@ -4,6 +4,7 @@ import bpy
 from bpy.types import Operator
 
 from .bake import bake_selected
+from .postprocess import postprocess_baked_maps
 from .preview import create_preview_for_object, restore_source_material
 
 
@@ -72,10 +73,32 @@ class RETROBAKE_OT_bake_selected(Operator):
         return {"FINISHED"}
 
 
+class RETROBAKE_OT_postprocess_baked_maps(Operator):
+    bl_idname = "retrobake.postprocess_baked_maps"
+    bl_label = "Post-Process Baked Maps"
+    bl_description = (
+        "Downsample, posterize color maps, and dilate baked PNGs into a "
+        "separate processed folder"
+    )
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        try:
+            paths = postprocess_baked_maps(context.scene.retro_bake)
+        except Exception as exc:
+            traceback.print_exc()
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+
+        self.report({"INFO"}, f"Post-processed {len(paths)} PNG file(s).")
+        return {"FINISHED"}
+
+
 CLASSES = (
     RETROBAKE_OT_create_preview,
     RETROBAKE_OT_restore_material,
     RETROBAKE_OT_bake_selected,
+    RETROBAKE_OT_postprocess_baked_maps,
 )
 
 
