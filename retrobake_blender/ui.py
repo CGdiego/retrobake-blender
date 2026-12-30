@@ -112,10 +112,32 @@ class VIEW3D_PT_retrobake_postprocess(Panel):
         )
 
 
+class VIEW3D_PT_retrobake_export(Panel):
+    bl_label = "Stage 4: Export"
+    bl_idname = "VIEW3D_PT_retrobake_export"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "RetroBake"
+    bl_order = 3
+
+    def draw(self, context):
+        layout = self.layout
+        settings = context.scene.retro_bake
+
+        layout.prop(settings, "export_output_path")
+        layout.prop(settings, "export_filename")
+        layout.prop(settings, "export_format")
+        layout.prop(settings, "export_apply_modifiers")
+        layout.prop(settings, "export_selected_only")
+        layout.prop(settings, "export_use_alpha")
+        layout.operator("retrobake.export_gltf", icon="EXPORT")
+
+
 CLASSES = (
     VIEW3D_PT_retrobake_preview,
     VIEW3D_PT_retrobake_baking,
     VIEW3D_PT_retrobake_postprocess,
+    VIEW3D_PT_retrobake_export,
 )
 
 

@@ -4,6 +4,7 @@ import bpy
 from bpy.types import Operator
 
 from .bake import bake_selected
+from .export import export_selected
 from .postprocess import postprocess_baked_maps
 from .preview import create_preview_for_object, restore_source_material
 
@@ -94,11 +95,43 @@ class RETROBAKE_OT_postprocess_baked_maps(Operator):
         return {"FINISHED"}
 
 
+class RETROBAKE_OT_export_gltf(Operator):
+    bl_idname = "retrobake.export_gltf"
+    bl_label = "Export Retro GLB / glTF"
+    bl_description = (
+        "Export temporary non-destructive mesh copies with processed RetroBake textures"
+    )
+    bl_options = {"REGISTER"}
+
+    @classmethod
+    def poll(cls, context):
+        return context.mode == "OBJECT" and any(
+            obj.type == "MESH"
+            for obj in (
+                context.selected_objects
+                if context.scene.retro_bake.export_selected_only
+                else context.scene.objects
+            )
+        )
+
+    def execute(self, context):
+        try:
+            filepath = export_selected(context, context.scene.retro_bake)
+        except Exception as exc:
+            traceback.print_exc()
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+
+        self.report({"INFO"}, f"Exported: {filepath}")
+        return {"FINISHED"}
+
+
 CLASSES = (
     RETROBAKE_OT_create_preview,
     RETROBAKE_OT_restore_material,
     RETROBAKE_OT_bake_selected,
     RETROBAKE_OT_postprocess_baked_maps,
+    RETROBAKE_OT_export_gltf,
 )
 
 

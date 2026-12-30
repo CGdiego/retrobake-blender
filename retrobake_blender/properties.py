@@ -126,6 +126,46 @@ class RetroBakeSettings(PropertyGroup):
         subtype="DIR_PATH",
         options={"PATH_SUPPORTS_BLEND_RELATIVE"},
     )
+    export_output_path: StringProperty(
+        name="Export Folder",
+        description="Folder for the exported glTF or GLB file",
+        default="//retro_output/export/",
+        subtype="DIR_PATH",
+        options={"PATH_SUPPORTS_BLEND_RELATIVE"},
+    )
+    export_filename: StringProperty(
+        name="Export Name",
+        description="File name without the .glb or .gltf extension",
+        default="RetroBake_Export",
+    )
+    export_format: EnumProperty(
+        name="Format",
+        description="Choose a binary GLB or separate glTF, binary, and texture files",
+        items=(
+            ("GLB", "GLB", "Single binary file with textures packed inside"),
+            (
+                "GLTF_SEPARATE",
+                "glTF Separate",
+                "JSON glTF with separate binary and texture files",
+            ),
+        ),
+        default="GLB",
+    )
+    export_apply_modifiers: BoolProperty(
+        name="Apply Modifiers",
+        description="Apply mesh modifiers during export; shape keys may not be preserved",
+        default=False,
+    )
+    export_selected_only: BoolProperty(
+        name="Selected Objects Only",
+        description="Export selected mesh objects only; when off, export all scene meshes",
+        default=True,
+    )
+    export_use_alpha: BoolProperty(
+        name="Use Alpha Map",
+        description="Connect the baked Alpha map; leave off for opaque props",
+        default=False,
+    )
 
     preview_resolution_x: IntProperty(
         name="Pixel Width",
