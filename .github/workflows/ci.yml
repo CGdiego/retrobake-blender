@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile Python files
+        run: find . -type f -name '*.py' -not -path './.git/*' -print0 | xargs -0 python3 -m py_compile
+
+      - name: Validate Blender extension manifest
+        run: |
+          python3 - <<'PY'
+          import tomllib
+          from pathlib import Path
+
+          manifest = tomllib.loads(
+              Path("retrobake_blender/blender_manifest.toml").read_text(encoding="utf-8")
+          )
+          required = ("id", "version", "license", "blender_version_min")
+          missing = [field for field in required if not manifest.get(field)]
+          if missing:
+              raise SystemExit(f"Missing required manifest fields: {', '.join(missing)}")
+          print("Blender extension manifest contains all required fields.")
+          PY
+
+      - name: Reject bundled source assets
+        run: |
+          matches="$(git ls-files '*.sbsar' '*.blend' '*.blend1')"
+          if [ -n "$matches" ]; then
+            printf 'Unexpected bundled source assets:\n%s\n' "$matches"
+            exit 1
+          fi

@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a problem with the RetroBake Blender extension.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: blender-version
+    attributes:
+      label: Blender version
+      placeholder: "e.g. 5.3.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: operating-system
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: retrobake-version
+    attributes:
+      label: RetroBake version
+      placeholder: "e.g. 0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the expected and actual behavior.
+      placeholder: "1. ...\n2. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: traceback
+    attributes:
+      label: Console traceback
+      description: Paste any relevant Blender console output or traceback.
+      render: text
+    validations:
+      required: false
