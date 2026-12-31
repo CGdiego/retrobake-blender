@@ -1,8 +1,10 @@
 import os
 import re
+from array import array
 from pathlib import Path
 
 import bpy
+import bmesh
 
 
 _TEXTURES = (
@@ -111,6 +113,21 @@ def _load_image(filepath, colorspace, images, image_cache):
     return image
 
 
+def _image_has_nonblack_rgb(image):
+    channels = image.channels
+    if channels < 1:
+        raise RuntimeError(f"Export texture {image.name!r} has no pixel channels.")
+    values = array("f", [0.0]) * (
+        image.size[0] * image.size[1] * channels
+    )
+    image.pixels.foreach_get(values)
+    rgb_channels = 1 if channels <= 2 else 3
+    return any(
+        any(values[offset + channel] != 0.0 for channel in range(rgb_channels))
+        for offset in range(0, len(values), channels)
+    )
+
+
 def _enabled_input(node, name):
     socket = node.inputs.get(name)
     if socket is None or not socket.enabled:
@@ -146,6 +163,7 @@ def _build_export_material(
     principled = tree.nodes.new("ShaderNodeBsdfPrincipled")
     tree.links.new(principled.outputs["BSDF"], output.inputs["Surface"])
     wired_count = 0
+    normal_map_wired = False
 
     for texture_name, colorspace, socket_name in _TEXTURES:
         if texture_name == "alpha" and not use_alpha:
@@ -174,6 +192,11 @@ def _build_export_material(
         if filepath is None:
             continue
         image = _load_image(filepath, colorspace, images, image_cache)
+        if texture_name == "emission" and not _image_has_nonblack_rgb(image):
+            _log(
+                f"Skipping emissive texture {filepath}: RGB is zero everywhere."
+            )
+            continue
         texture_node = _make_texture_node(tree, image, texture_name)
 
         if texture_name == "normal":
@@ -181,6 +204,7 @@ def _build_export_material(
             normal_map.space = "TANGENT"
             tree.links.new(texture_node.outputs["Color"], normal_map.inputs["Color"])
             tree.links.new(normal_map.outputs["Normal"], socket)
+            normal_map_wired = True
         else:
             tree.links.new(texture_node.outputs["Color"], socket)
             if texture_name == "emission":
@@ -194,7 +218,7 @@ def _build_export_material(
         raise RuntimeError(
             f"Object {source.name!r} has export textures but no active UV map."
         )
-    return material, wired_count
+    return material, wired_count, normal_map_wired
 
 
 def _duplicate_for_export(source, scene, objects, meshes):
@@ -211,6 +235,87 @@ def _duplicate_for_export(source, scene, objects, meshes):
     duplicate.hide_set(False)
     mesh.materials.clear()
     return duplicate
+
+
+def _free_datablock_name(prefix, name, collection):
+    candidate = f"{prefix} {name}"
+    suffix = 1
+    while collection.get(candidate) is not None:
+        candidate = f"{prefix} {name}.{suffix:03d}"
+        suffix += 1
+    return candidate
+
+
+def _temporarily_swap_names(object_names, mesh_names, duplicates):
+    for source, name in object_names:
+        source.name = _free_datablock_name(
+            "RetroBake Source", name, bpy.data.objects
+        )
+    for mesh, name in mesh_names:
+        mesh.name = _free_datablock_name(
+            "RetroBake Source Mesh", name, bpy.data.meshes
+        )
+
+    for (source, name), duplicate in zip(object_names, duplicates):
+        duplicate.name = name
+        duplicate.data.name = next(
+            name for candidate, name in mesh_names if candidate is source.data
+        )
+
+
+def _restore_source_names(object_names, mesh_names, duplicates, duplicate_meshes):
+    errors = []
+    for mesh in duplicate_meshes:
+        try:
+            if mesh.name in bpy.data.meshes:
+                mesh.name = _free_datablock_name(
+                    "RetroBake Export Mesh", mesh.name, bpy.data.meshes
+                )
+        except (ReferenceError, RuntimeError) as exc:
+            errors.append(f"temporary mesh {mesh.name!r}: {exc}")
+    for duplicate in duplicates:
+        try:
+            if duplicate.name in bpy.data.objects:
+                duplicate.name = _free_datablock_name(
+                    "RetroBake Export Object", duplicate.name, bpy.data.objects
+                )
+        except (ReferenceError, RuntimeError) as exc:
+            errors.append(f"temporary object {duplicate.name!r}: {exc}")
+    for mesh, name in mesh_names:
+        try:
+            mesh.name = name
+        except (ReferenceError, RuntimeError) as exc:
+            errors.append(f"source mesh {name!r}: {exc}")
+    for source, name in object_names:
+        try:
+            source.name = name
+        except (ReferenceError, RuntimeError) as exc:
+            errors.append(f"source object {name!r}: {exc}")
+    if errors:
+        raise RuntimeError(
+            "Could not fully restore export names: " + "; ".join(errors)
+        )
+
+
+def _triangulate_ngons(mesh):
+    ngons = [polygon for polygon in mesh.polygons if polygon.loop_total > 4]
+    if not ngons:
+        return 0
+
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        bmesh.ops.triangulate(
+            bm,
+            faces=[face for face in bm.faces if len(face.verts) > 4],
+            quad_method="BEAUTY",
+            ngon_method="BEAUTY",
+        )
+        bm.to_mesh(mesh)
+        mesh.update()
+    finally:
+        bm.free()
+    return len(ngons)
 
 
 def _restore_selection(context, old_selected, old_active, temporary_objects):
@@ -319,6 +424,7 @@ def export_selected(context, settings):
         "export_animations": False,
         "export_apply": settings.export_apply_modifiers,
         "export_texture_dir": texture_directory,
+        "export_tangents": False,
         "use_selection": True,
     }
     supported = {
@@ -339,12 +445,18 @@ def export_selected(context, settings):
     temporary_images = []
     image_cache = {}
     total_textures = 0
+    normal_map_wired = False
+    object_names = [(source, source.name) for source in sources]
+    mesh_names = []
+    for source in sources:
+        if not any(mesh is source.data for mesh, _name in mesh_names):
+            mesh_names.append((source.data, source.data.name))
     try:
         for source in sources:
             duplicate = _duplicate_for_export(
                 source, scene, temporary_objects, temporary_meshes
             )
-            material, wired_count = _build_export_material(
+            material, wired_count, has_normal_map = _build_export_material(
                 source,
                 raw_folder,
                 processed_folder,
@@ -357,6 +469,7 @@ def export_selected(context, settings):
             for polygon in duplicate.data.polygons:
                 polygon.material_index = 0
             total_textures += wired_count
+            normal_map_wired = normal_map_wired or has_normal_map
 
         if total_textures == 0:
             raise RuntimeError(
@@ -371,6 +484,21 @@ def export_selected(context, settings):
                     f"glTF texture output would overwrite source texture "
                     f"{texture_path!r}; choose a dedicated export folder."
                 )
+
+        if normal_map_wired:
+            arguments["export_tangents"] = True
+            for duplicate in temporary_objects:
+                triangulated = _triangulate_ngons(duplicate.data)
+                if triangulated:
+                    _log(
+                        f"Triangulated {triangulated} n-gon(s) on temporary "
+                        f"export mesh {duplicate.name!r} for tangent export."
+                    )
+            _log(
+                "Tangent export enabled for the normal-mapped export materials."
+            )
+
+        _temporarily_swap_names(object_names, mesh_names, temporary_objects)
 
         for obj in tuple(context.view_layer.objects):
             if obj.select_get():
@@ -403,9 +531,17 @@ def export_selected(context, settings):
                 context, old_selected, old_active, temporary_objects
             )
         finally:
-            _remove_temporary_data(
-                temporary_objects,
-                temporary_meshes,
-                temporary_materials,
-                temporary_images,
-            )
+            try:
+                _restore_source_names(
+                    object_names,
+                    mesh_names,
+                    temporary_objects,
+                    temporary_meshes,
+                )
+            finally:
+                _remove_temporary_data(
+                    temporary_objects,
+                    temporary_meshes,
+                    temporary_materials,
+                    temporary_images,
+                )

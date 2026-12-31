@@ -3,7 +3,7 @@ from bpy.types import Panel
 
 
 class VIEW3D_PT_retrobake_preview(Panel):
-    bl_label = "Stage 1: Viewport Preview"
+    bl_label = "Viewport Preview"
     bl_idname = "VIEW3D_PT_retrobake_preview"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
@@ -45,7 +45,7 @@ class VIEW3D_PT_retrobake_preview(Panel):
 
 
 class VIEW3D_PT_retrobake_baking(Panel):
-    bl_label = "Stage 2: Cycles Baking"
+    bl_label = "Cycles Baking"
     bl_idname = "VIEW3D_PT_retrobake_baking"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
@@ -87,7 +87,7 @@ class VIEW3D_PT_retrobake_baking(Panel):
 
 
 class VIEW3D_PT_retrobake_postprocess(Panel):
-    bl_label = "Stage 3: Post-Processing"
+    bl_label = "Post-Processing"
     bl_idname = "VIEW3D_PT_retrobake_postprocess"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
@@ -102,9 +102,9 @@ class VIEW3D_PT_retrobake_postprocess(Panel):
             text="Blank input uses the Stage 2 output folder.",
             icon="INFO",
         )
-        layout.prop(settings, "postprocess_input_path")
-        layout.prop(settings, "postprocess_output_path")
-        layout.prop(settings, "postprocess_filter")
+        layout.prop(settings, "postprocess_input_path", text="Input")
+        layout.prop(settings, "postprocess_output_path", text="Output")
+        layout.prop(settings, "postprocess_filter", text="Filter")
         layout.prop(settings, "postprocess_dilation_pixels")
         layout.operator(
             "retrobake.postprocess_baked_maps",
@@ -113,7 +113,7 @@ class VIEW3D_PT_retrobake_postprocess(Panel):
 
 
 class VIEW3D_PT_retrobake_export(Panel):
-    bl_label = "Stage 4: Export"
+    bl_label = "Export"
     bl_idname = "VIEW3D_PT_retrobake_export"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
@@ -124,8 +124,8 @@ class VIEW3D_PT_retrobake_export(Panel):
         layout = self.layout
         settings = context.scene.retro_bake
 
-        layout.prop(settings, "export_output_path")
-        layout.prop(settings, "export_filename")
+        layout.prop(settings, "export_output_path", text="Folder")
+        layout.prop(settings, "export_filename", text="Name")
         layout.prop(settings, "export_format")
         layout.prop(settings, "export_apply_modifiers")
         layout.prop(settings, "export_selected_only")

@@ -4,6 +4,8 @@ import traceback
 
 import bpy
 
+from .preview import _PREVIEW_MATERIAL_TAG
+
 
 _CHANNELS = (
     ("Base Color", "bake_base_color", "base_color", "DIFFUSE", "COLOR", "sRGB"),
@@ -453,6 +455,21 @@ def bake_selected(context, settings):
     ]
     if not objects:
         raise RuntimeError("Select at least one mesh object to bake.")
+    preview_objects = [
+        obj
+        for obj in objects
+        if any(
+            slot.material is not None
+            and slot.material.get(_PREVIEW_MATERIAL_TAG)
+            for slot in obj.material_slots
+        )
+    ]
+    if preview_objects:
+        names = ", ".join(repr(obj.name) for obj in preview_objects)
+        raise RuntimeError(
+            f"Cannot bake while a RetroBake Preview material is active on "
+            f"{names}. Click Restore Source Material before baking."
+        )
 
     channels = [channel for channel in _CHANNELS if getattr(settings, channel[1])]
     if not channels:
